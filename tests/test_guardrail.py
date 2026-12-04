@@ -157,3 +157,19 @@ def test_tier2_neo4j_explain_integration():
         assert not res.valid
         assert res.error_code == "NEO4J_EXPLAIN_ERROR"
         assert "SyntaxError" in res.errors[0]
+
+
+def test_map_literal_keyword_key_allowed_and_apoc_cypher_blocked():
+    schema_with_set = SCHEMA + "\n# extra\n"
+    # Schema where Person also has property `set`
+    s_custom = "(:Person {name: STRING, set: STRING})"
+    ok = validate_cypher("MATCH (p:Person {set: 'active'}) RETURN p.set", s_custom)
+    assert ok.valid, ok.errors
+
+    apoc_write = validate_cypher(
+        'CALL apoc.cypher.doIt("MATCH (n) DETACH DELETE n", {}) YIELD value RETURN value',
+        SCHEMA,
+    )
+    assert not apoc_write.valid
+    assert apoc_write.error_code == "READ_ONLY_VIOLATION"
+

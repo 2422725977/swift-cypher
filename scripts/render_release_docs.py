@@ -44,6 +44,8 @@ def render_all_docs(
 
     q8 = checksums["SwiftCypher-4B-Q8_0.gguf"]
     q4 = checksums["SwiftCypher-4B-Q4_K_M.gguf"]
+    warp_w = pareto.get("training_summary", {}).get("warp_weights", {"sft": 0.85, "dpo": 0.15})
+    warp_label = f"{warp_w['sft']:.2f}*SFT + {warp_w['dpo']:.2f}*DPO"
 
     gguf_repo = f"{hf_namespace}/SwiftCypher-4B-GGUF"
     lora_repo = f"{hf_namespace}/SwiftCypher-4B-LoRA"
@@ -274,7 +276,7 @@ Evaluated on **Modal A100-80GB** across **800 held-out test queries** (`0` train
 <details>
 <summary><b>🔬 Post-Training Pareto Ablation (SFT vs. RPO-DPO vs. WARP Weight Interpolation) & Metric Glossary</b></summary>
 
-### SFT vs. RPO-DPO (`rpo_alpha=0.5`) vs. WARP (`0.55*SFT + 0.45*DPO`) — Standalone Model Metrics
+### SFT vs. RPO-DPO (`rpo_alpha=0.5`) vs. WARP (`{warp_label}`) — Standalone Model Metrics
 
 | Variant | Kuzu Live EX | Direction-Trap EX | Refusal F1 | False Refusal Rate | Neo4j 2025v1 Schema+Dir Valid | Neo4j 2025v1 Structural F1 | `p50` Latency | Composite Pareto Score |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -538,7 +540,7 @@ flowchart LR
 <details>
 <summary><b>🔬 后训练帕累托消融对比（SFT vs. RPO-DPO vs. WARP 权重融合）与指标说明</b></summary>
 
-### SFT vs. RPO-DPO (`rpo_alpha=0.5`) vs. WARP (`0.55*SFT + 0.45*DPO`) 单模型指标
+### SFT vs. RPO-DPO (`rpo_alpha=0.5`) vs. WARP (`{warp_label}`) 单模型指标
 
 | 权重版本 | Kuzu 执行准确率 | 箭头陷阱执行率 | 拒答 F1 | 误拒率 (越低越好) | Neo4j 2025v1 方向+白名单合规率 | Neo4j 2025v1 结构 F1 | `p50` 延迟 | 帕累托综合分 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

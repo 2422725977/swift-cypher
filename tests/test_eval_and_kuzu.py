@@ -79,3 +79,23 @@ def test_kuzu_suite_100_percent_gold_executable_and_direction_trap_sensitive(tmp
         assert not ok_f or not compare_kuzu_results(rows_g, rows_f, ordered=is_ordered), (
             f"Direction trap {trap.case_id} gave identical rows when flipped: {trap.gold_cypher}"
         )
+
+
+def test_kuzu_evaluator_flags_unanswerable_hallucination_as_guardrail_invalid(tmp_path):
+    from dataclasses import asdict
+    from scripts.modal_pipeline import _evaluate_kuzu_suite_locally
+
+    dbs = materialize_kuzu_databases(tmp_path)
+    assert dbs
+    suite = [asdict(c) for c in build_kuzu_suite() if not c.answerable][:2]
+    # Model hallucinates nonexistent property `swift_code` on an unanswerable question!
+    fake_raws = [
+        '{"plan":"","answerable":true,"cypher":"MATCH (b:Bank) RETURN b.swift_code","labels":["Bank"],"rel_types":[],"missing_info":[]}',
+        '{"plan":"missing field","answerable":false,"cypher":"","labels":[],"rel_types":[],"missing_info":["Bank.swift_code"]}',
+    ]
+    metrics, detailed = _evaluate_kuzu_suite_locally(suite, fake_raws, "structured_json", tmp_path)
+    assert detailed[0]["answerable_gold"] is False
+    assert detailed[0]["answerable_pred"] is True
+    assert detailed[0]["guardrail_valid"] is False
+    assert len(detailed[0]["guardrail_errors"]) > 0
+

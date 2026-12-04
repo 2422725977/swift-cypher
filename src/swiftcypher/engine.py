@@ -17,6 +17,7 @@ from swiftcypher.schema import (
     export_json_schema,
     parse_model_output,
 )
+from swiftcypher.schema_parser import parse_graph_schema
 
 CompletionFn = Callable[..., str]
 
@@ -86,6 +87,10 @@ class SwiftCypherEngine:
     ) -> dict[str, Any]:
         """Generate structured Cypher, verify with deterministic guardrail, and self-repair up to max_repairs."""
         t0 = time.perf_counter()
+        parsed_schema = parse_graph_schema(schema_text or "")
+        if parsed_schema.is_empty():
+            raise ValueError("Non-empty valid graph schema is required for SwiftCypher generation.")
+
         messages = build_generate_messages(schema_text, question)
         raw_first = self._completion_fn(messages)
 
@@ -175,9 +180,10 @@ class SwiftCypherEngine:
         return {
             "plan": parsed.plan,
             "answerable": parsed.answerable,
-            "cypher": parsed.cypher if g_valid else parsed.cypher,
-            "labels": g_labels,
-            "rel_types": g_rels,
+            "cypher": parsed.cypher if g_valid else "",
+            "failed_cypher": "" if g_valid else parsed.cypher,
+            "labels": g_labels if g_valid else [],
+            "rel_types": g_rels if g_valid else [],
             "missing_info": parsed.missing_info,
             "guardrail_valid": g_valid,
             "guardrail_errors": g_errors,

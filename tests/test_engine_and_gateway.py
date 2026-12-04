@@ -137,3 +137,59 @@ def test_gateway_refusal_skips_unnecessary_repair(monkeypatch):
     assert body["repaired"] is False
     assert body["guardrail_valid"] is True
     assert "Person.phone" in body["missing_info"]
+
+
+def test_validate_endpoint_and_cli_pass_neo4j_auth(monkeypatch):
+    captured: dict[str, Any] = {}
+
+    def fake_validate(cypher: str, schema: Any = None, **kwargs: Any):
+        from swiftcypher.guardrail import GuardrailResult
+
+        captured["neo4j_uri"] = kwargs.get("neo4j_uri")
+        captured["neo4j_auth"] = kwargs.get("neo4j_auth")
+        return GuardrailResult(valid=True, latency_ms=1.0)
+
+    monkeypatch.setenv("SWIFTCYPHER_NEO4J_URI", "bolt://localhost:7687")
+    monkeypatch.setenv("SWIFTCYPHER_NEO4J_USER", "neo4j")
+    monkeypatch.setenv("SWIFTCYPHER_NEO4J_PASSWORD", "secret123")
+    monkeypatch.delenv("SWIFTCYPHER_API_KEYS", raising=False)
+    monkeypatch.setattr(gateway_mod, "validate_cypher", fake_validate)
+
+    client = TestClient(gateway_mod.app)
+    r = client.post("/v1/validate", json={"schema": TEST_SCHEMA, "cypher": "MATCH (p:Person) RETURN p.name"})
+    assert r.status_code == 200
+    assert captured["neo4j_auth"] == ("neo4j", "secret123")
+
+    captured.clear()
+    import swiftcypher.cli as cli_mod
+
+    monkeypatch.setattr(cli_mod, "validate_cypher", fake_validate)
+    rc = cli_main(["--check", "--schema", TEST_SCHEMA, "--cypher", "MATCH (p:Person) RETURN p.name"])
+    assert rc == 0
+    assert captured["neo4j_auth"] == ("neo4j", "secret123")
+
+
+def test_engine_clears_invalid_cypher_and_rejects_empty_schema():
+    import pytest
+
+    def always_bad_mutation(messages: list[dict[str, str]], **kwargs: Any) -> str:
+        return json.dumps(
+            {
+                "plan": "",
+                "answerable": True,
+                "cypher": "MATCH (p:Person) DETACH DELETE p",
+                "labels": ["Person"],
+                "rel_types": [],
+                "missing_info": [],
+            }
+        )
+
+    engine = SwiftCypherEngine(completion_fn=always_bad_mutation)
+    res = engine.generate_with_guardrail(TEST_SCHEMA, "Delete all people", max_repairs=1)
+    assert res["guardrail_valid"] is False
+    assert res["cypher"] == ""
+    assert "DETACH DELETE" in res["failed_cypher"]
+
+    with pytest.raises(ValueError, match="schema"):
+        engine.generate_with_guardrail("   ", "Find all people")
+

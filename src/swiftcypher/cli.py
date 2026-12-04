@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from swiftcypher.engine import SwiftCypherEngine
@@ -39,7 +40,14 @@ def main(argv: list[str] | None = None) -> int:
     schema_text = _read_text_or_file(args.schema)
 
     if args.check:
-        res = validate_cypher(args.cypher, schema_text, neo4j_uri=args.neo4j_uri)
+        neo4j_uri = args.neo4j_uri or os.environ.get("SWIFTCYPHER_NEO4J_URI") or None
+        neo4j_auth: tuple[str, str] | None = None
+        if neo4j_uri:
+            n_user = os.environ.get("SWIFTCYPHER_NEO4J_USER", "neo4j")
+            n_pass = os.environ.get("SWIFTCYPHER_NEO4J_PASSWORD", "")
+            if n_pass:
+                neo4j_auth = (n_user, n_pass)
+        res = validate_cypher(args.cypher, schema_text, neo4j_uri=neo4j_uri, neo4j_auth=neo4j_auth)
         payload = {
             "valid": res.valid,
             "error_code": res.error_code,

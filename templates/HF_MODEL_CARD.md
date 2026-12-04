@@ -33,13 +33,13 @@ model-index:
     metrics:
     - name: Execution Accuracy (System + 1-Shot Guardrail)
       type: accuracy
-      value: 72.08
+      value: 70.83
     - name: Asymmetric Direction-Trap EX
       type: accuracy
-      value: 61.67
+      value: 60.0
     - name: Anti-Hallucination Refusal F1
       type: f1
-      value: 89.26
+      value: 88.0
     - name: Strict JSON Compliance
       type: accuracy
       value: 99.33
@@ -53,10 +53,10 @@ model-index:
     metrics:
     - name: Schema & Direction Whitelist Valid Rate (System)
       type: accuracy
-      value: 95.6
+      value: 95.4
     - name: Structural Cypher F1
       type: f1
-      value: 91.86
+      value: 90.64
 ---
 
 <div align="center">
@@ -82,8 +82,8 @@ Unlike raw Text-to-Cypher checkpoints that silently flip relationship directions
 
 | System / Model | Track | Kuzu Live EX (EN+ZH) | Direction-Trap EX | Missing-Schema Refusal F1 | Neo4j 2025v1 Schema+Dir Valid | Neo4j 2025v1 Structural F1 | Strict JSON % | p50 Latency (`bs=1`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SwiftCypher-4B (+Guardrail+1Shot)** | Track 2 | **72.08%** | **61.67%** | **89.26%** | **95.60%** | **91.86%** | **99.33%** | 813 ms |
-| **SwiftCypher-4B (Standalone)** | Track 2 | 72.08% | 61.67% | 89.26% | 95.60% | 91.86% | 99.33% | 813 ms |
+| **SwiftCypher-4B (+Guardrail+1Shot)** | Track 2 | **70.83%** | **60.00%** | **88.00%** | **95.40%** | **90.64%** | **99.33%** | 1768 ms |
+| **SwiftCypher-4B (Standalone)** | Track 2 | 70.83% | 60.00% | 87.10% | 95.40% | 91.59% | 99.33% | 1768 ms |
 | `Neo4j-Gemma-3-4B-2025.04 (Official)` | Track 1 (`NativeRaw`) | 70.42% | 50.00% | 0.00% | 94.80% | 92.55% | 0.00% *(Track 2)* | 2249 ms |
 | `Qwen2.5-Coder-3B-Instruct` | Track 1 (`NativeRaw`) | 51.67% | 41.67% | 78.79% | 55.60% | 79.60% | 100.00% *(Track 2)* | 913 ms |
 | `Qwen3-4B-Instruct-2507 (Base)` | Track 1 (`NativeRaw`) | 51.67% | 38.33% | 88.89% | 65.40% | 81.14% | 100.00% *(Track 2)* | 1695 ms |

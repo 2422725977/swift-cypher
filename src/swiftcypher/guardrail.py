@@ -54,6 +54,8 @@ _PLACEHOLDER_PATTERNS = re.compile(
 
 _FORBIDDEN_CALL_PREFIXES = (
     "dbms.",
+    "db.create",
+    "apoc.cypher.",
     "apoc.periodic.",
     "apoc.create.",
     "apoc.refactor.",
@@ -547,9 +549,12 @@ def _scan_tokens_for_safety_and_placeholders(
 
     if not allow_mutations:
         for i, (sym_name, upper_txt) in enumerate(non_ws_texts):
-            # Ignore property accesses like `.delete` or `.set` (preceded by '.')
+            # Ignore property accesses (`.set`), labels (`:SET`), and map-literal keys (`{set: 1, create: 2}`)
             prev_txt = non_ws_texts[i - 1][1] if i > 0 else ""
+            next_txt = non_ws_texts[i + 1][1] if i + 1 < len(non_ws_texts) else ""
             if prev_txt in (".", ":"):
+                continue
+            if prev_txt in ("{", ",") and next_txt == ":":
                 continue
             if upper_txt in _NON_READ_KEYWORDS:
                 return (

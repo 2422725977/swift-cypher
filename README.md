@@ -28,9 +28,9 @@ Small language models frequently fail in production **GraphRAG** and knowledge-g
 
 | Failure Scenario | Raw 3B–4B Cypher Models (e.g. Official Gemma-3-4B) | **SwiftCypher-4B + Guardrail System** |
 | :--- | :--- | :--- |
-| **1. Asymmetric Arrow Direction** (`(:Person)-[:PURCHASED]->(:Product)`) | Frequently emits `(p:Product)-[:PURCHASED]->(u:Person)` → silent `0` rows | **RPO-DPO direction alignment + `<2ms` triplet check + 1-shot auto-repair** (`61.67%` Direction-Trap EX) |
-| **2. Missing Schema Attribute** (*"What is Alice's salary?"* when `salary` is absent) | Invents `p.salary` (`0%`–`15%` refusal) → runtime `PropertyKeyNotFound` | **Explicit anti-hallucination refusal**: `"answerable": false, "missing_info": ["Employee.salary"]` (`89.26%` Refusal F1) |
-| **3. Chinese & Multi-Format Schemas** (Markdown, APOC JSON, Property-Map, Arrow DDL) | English-centric; brittle outside Neo4j Labs Markdown | **Native EN + ZH bilingual** (`82.50%` ZH EX / `61.67%` EN EX) across **all 4 GraphRAG schema formats** |
+| **1. Asymmetric Arrow Direction** (`(:Person)-[:PURCHASED]->(:Product)`) | Frequently emits `(p:Product)-[:PURCHASED]->(u:Person)` → silent `0` rows | **RPO-DPO direction alignment + `<2ms` triplet check + 1-shot auto-repair** (`60.00%` Direction-Trap EX) |
+| **2. Missing Schema Attribute** (*"What is Alice's salary?"* when `salary` is absent) | Invents `p.salary` (`0%`–`15%` refusal) → runtime `PropertyKeyNotFound` | **Explicit anti-hallucination refusal**: `"answerable": false, "missing_info": ["Employee.salary"]` (`88.00%` Refusal F1) |
+| **3. Chinese & Multi-Format Schemas** (Markdown, APOC JSON, Property-Map, Arrow DDL) | English-centric; brittle outside Neo4j Labs Markdown | **Native EN + ZH bilingual** (`79.17%` ZH EX / `62.50%` EN EX) across **all 4 GraphRAG schema formats** |
 | **4. Write / Admin Injection** (`MATCH (n) DETACH DELETE n`) | Executes destructive mutations if connected to write session | **Token-level read-only gate** blocks `DELETE`/`DROP`/`SET`/`MERGE`/`CREATE`/`CALL dbms.*` while allowing keywords inside string literals |
 
 ---
@@ -69,8 +69,8 @@ Evaluated on **Modal A100-80GB** across **800 held-out test queries** (`0` train
 
 | Model / System | Eval Track | Kuzu Live EX (All) | Kuzu EN EX | Kuzu ZH EX | Direction-Trap EX | Missing-Schema Refusal F1 | Neo4j 2025v1 Schema+Dir Valid | Neo4j 2025v1 Structural F1 | Strict JSON % | `bs=1` `p50` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SwiftCypher-4B (+Guardrail+1Shot)** | Track 2 | **72.08%** 🏆 | **61.67%** | **82.50%** | **61.67%** | **89.26%** | **95.60%** | **91.86%** | **99.33%** | 813 ms |
-| **SwiftCypher-4B (Standalone)** | Track 2 | 72.08% | 61.67% | 82.50% | 61.67% | 89.26% | 95.60% | 91.86% | 99.33% | 813 ms |
+| **SwiftCypher-4B (+Guardrail+1Shot)** | Track 2 | **70.83%** 🏆 | **62.50%** | **79.17%** | **60.00%** | **88.00%** | **95.40%** | **90.64%** | **99.33%** | 1768 ms |
+| **SwiftCypher-4B (Standalone)** | Track 2 | 70.83% | 62.50% | 79.17% | 60.00% | 87.10% | 95.40% | 91.59% | 99.33% | 1768 ms |
 | `Neo4j-Gemma-3-4B-2025.04 (Official)` | Track 1 (`NativeRaw`) | 70.42% | 64.17% | 76.67% | 50.00% | 0.00% | 94.80% | 92.55% | 0.00% *(T2)* | 2249 ms |
 | `Qwen2.5-Coder-3B-Instruct` | Track 1 (`NativeRaw`) | 51.67% | 54.17% | 49.17% | 41.67% | 78.79% | 55.60% | 79.60% | 100.00% *(T2)* | 913 ms |
 | `Qwen3-4B-Instruct-2507 (Base)` | Track 1 (`NativeRaw`) | 51.67% | 46.67% | 56.67% | 38.33% | 88.89% | 65.40% | 81.14% | 100.00% *(T2)* | 1695 ms |
@@ -78,13 +78,13 @@ Evaluated on **Modal A100-80GB** across **800 held-out test queries** (`0` train
 <details>
 <summary><b>🔬 Post-Training Pareto Ablation (SFT vs. RPO-DPO vs. WARP Weight Interpolation) & Metric Glossary</b></summary>
 
-### SFT vs. RPO-DPO (`rpo_alpha=0.5`) vs. WARP (`0.55*SFT + 0.45*DPO`) — Standalone Model Metrics
+### SFT vs. RPO-DPO (`rpo_alpha=0.5`) vs. WARP (`0.85*SFT + 0.15*DPO`) — Standalone Model Metrics
 
 | Variant | Kuzu Live EX | Direction-Trap EX | Refusal F1 | False Refusal Rate | Neo4j 2025v1 Schema+Dir Valid | Neo4j 2025v1 Structural F1 | `p50` Latency | Composite Pareto Score |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SFT (Selected)** | 72.08% | 61.67% | 89.26% | 2.92% | 95.60% | 91.86% | 813 ms | `0.7875` |
-| DPO | 34.58% | 38.33% | 50.64% | 47.50% | 84.00% | 78.50% | 983 ms | `0.2782` |
-| WARP | 66.67% | 51.67% | 82.19% | 10.83% | 92.00% | 87.75% | 937 ms | `0.6855` |
+| **SFT (Selected)** | 70.83% | 60.00% | 87.10% | 4.17% | 95.40% | 91.59% | 1768 ms | `0.7690` |
+| DPO | 33.75% | 35.00% | 51.08% | 46.67% | 83.40% | 77.94% | 1909 ms | `0.2722` |
+| WARP | 65.42% | 50.00% | 81.08% | 11.67% | 91.80% | 87.78% | 2751 ms | `0.6713` |
 
 ### Metric Glossary
 * **Kuzu Live EX**: Percentage of answerable queries whose executed result rows on populated Kùzu property graphs exactly match the gold query's result rows (order-sensitive when `ORDER BY` is present, multiset otherwise).
@@ -225,7 +225,7 @@ Every response conforms strictly to `CypherOutput.model_json_schema()` (`src/swi
 1. **Read-Only by Design**: SwiftCypher intentionally blocks `CREATE`, `MERGE`, `SET`, `DELETE`, `DROP`, and admin `CALL dbms.*` procedures. If you need ETL graph-construction Cypher generation, disable the mutation gate explicitly (`allow_mutations=True`) and fine-tune on write queries.
 2. **Ultra-Dense Enterprise Schemas (`>6,000` tokens)**: While SwiftCypher supports Markdown, APOC JSON, Property-Map, and Compact Arrow DDL, huge graphs with hundreds of labels should prune irrelevant subgraph labels (or convert verbose APOC JSON via `render_compact_ddl`) before prompting a 4B model.
 3. **Neo4j-Specific APOC / GDS Extensions**: On niche `CALL apoc.*` / `gds.*` analytical procedures heavily represented in parts of `neo4j/text2cypher-2025v1`, 27B+ frontier models or Neo4j's raw specialist may recall rare procedure signatures better than a 4B read-only openCypher model.
-4. **Same-Label Asymmetric Self-Loops**: Static schema whitelists cannot catch semantic direction flips when start and end labels are identical (`(:Employee)-[:REPORTS_TO]->(:Employee)`); SwiftCypher relies on its RPO-DPO trained weights (`61.67%` Direction-Trap EX) rather than static grammar rules for self-loop semantics.
+4. **Same-Label Asymmetric Self-Loops**: Static schema whitelists cannot catch semantic direction flips when start and end labels are identical (`(:Employee)-[:REPORTS_TO]->(:Employee)`); SwiftCypher relies on its RPO-DPO trained weights (`60.00%` Direction-Trap EX) rather than static grammar rules for self-loop semantics.
 
 ---
 

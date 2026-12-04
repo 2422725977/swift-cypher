@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from swiftcypher.engine import SwiftCypherEngine
 from swiftcypher.guardrail import validate_cypher
+from swiftcypher.schema_parser import parse_graph_schema
 
 app = FastAPI(
     title="SwiftCypher Guardrail API Gateway",
@@ -83,7 +84,13 @@ def health() -> dict[str, str]:
 @app.post("/v1/validate", dependencies=[Depends(_verify_auth_and_rate_limit)])
 def validate_endpoint(req: ValidateCypherRequest) -> dict[str, Any]:
     neo4j_uri = os.environ.get("SWIFTCYPHER_NEO4J_URI") or None
-    res = validate_cypher(req.cypher, req.schema_text or None, neo4j_uri=neo4j_uri)
+    neo4j_auth: tuple[str, str] | None = None
+    if neo4j_uri:
+        n_user = os.environ.get("SWIFTCYPHER_NEO4J_USER", "neo4j")
+        n_pass = os.environ.get("SWIFTCYPHER_NEO4J_PASSWORD", "")
+        if n_pass:
+            neo4j_auth = (n_user, n_pass)
+    res = validate_cypher(req.cypher, req.schema_text or None, neo4j_uri=neo4j_uri, neo4j_auth=neo4j_auth)
     return {
         "valid": res.valid,
         "error_code": res.error_code,
@@ -96,6 +103,8 @@ def validate_endpoint(req: ValidateCypherRequest) -> dict[str, Any]:
 
 @app.post("/v1/text2cypher", dependencies=[Depends(_verify_auth_and_rate_limit)])
 def text2cypher_endpoint(req: Text2CypherRequest) -> dict[str, Any]:
+    if parse_graph_schema(req.schema_text).is_empty():
+        raise HTTPException(status_code=422, detail="A valid non-empty graph schema is required.")
     engine = _get_engine()
     return engine.generate_with_guardrail(
         schema_text=req.schema_text,
