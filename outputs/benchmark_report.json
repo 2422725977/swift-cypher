@@ -1,0 +1,274 @@
+{
+  "selected_swiftcypher_variant": "sft",
+  "swiftcypher_4b": {
+    "variant": "sft",
+    "composite_pareto_score": 0.78753,
+    "repairs_triggered": {
+      "neo4j_2025v1_500": 16,
+      "kuzu_300": 21
+    },
+    "standalone_structured_json": {
+      "neo4j_2025v1_500": {
+        "total": 500,
+        "json_compliance_rate": 1.0,
+        "syntax_valid_rate": 0.982,
+        "schema_and_direction_valid_rate": 0.956,
+        "normalized_exact_match": 0.348,
+        "structural_f1": 0.9186,
+        "false_refusal_rate": 0.012
+      },
+      "kuzu_live_300": {
+        "total": 300,
+        "answerable_total": 240,
+        "unanswerable_total": 60,
+        "json_compliance_rate": 0.9933,
+        "execution_accuracy_all": 0.7208,
+        "execution_accuracy_en": 0.6167,
+        "execution_accuracy_zh": 0.825,
+        "direction_trap_ex": 0.6167,
+        "schema_and_direction_valid_rate": 0.8833,
+        "structural_f1": 0.9181,
+        "refusal_precision": 0.8852,
+        "refusal_recall": 0.9,
+        "refusal_f1": 0.8926,
+        "false_refusal_rate": 0.0292
+      }
+    },
+    "system_guardrail_1shot": {
+      "neo4j_2025v1_500": {
+        "total": 500,
+        "json_compliance_rate": 1.0,
+        "syntax_valid_rate": 0.982,
+        "schema_and_direction_valid_rate": 0.956,
+        "normalized_exact_match": 0.348,
+        "structural_f1": 0.9186,
+        "false_refusal_rate": 0.012
+      },
+      "kuzu_live_300": {
+        "total": 300,
+        "answerable_total": 240,
+        "unanswerable_total": 60,
+        "json_compliance_rate": 0.9933,
+        "execution_accuracy_all": 0.7208,
+        "execution_accuracy_en": 0.6167,
+        "execution_accuracy_zh": 0.825,
+        "direction_trap_ex": 0.6167,
+        "schema_and_direction_valid_rate": 0.8833,
+        "structural_f1": 0.9181,
+        "refusal_precision": 0.8852,
+        "refusal_recall": 0.9,
+        "refusal_f1": 0.8926,
+        "false_refusal_rate": 0.0292
+      }
+    },
+    "latency_bs1_20": {
+      "samples": 20,
+      "p50_ms": 812.7,
+      "p95_ms": 984.9,
+      "mean_ms": 812.3,
+      "avg_output_chars": 208.8
+    },
+    "elapsed_sec": 148.4
+  },
+  "competitors": {
+    "qwen3_4b_base": {
+      "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+      "display_name": "Qwen3-4B-Instruct-2507 (Base)",
+      "track1_native_raw": {
+        "neo4j_2025v1_500": {
+          "total": 500,
+          "json_compliance_rate": 0.0,
+          "syntax_valid_rate": 0.826,
+          "schema_and_direction_valid_rate": 0.654,
+          "normalized_exact_match": 0.086,
+          "structural_f1": 0.8114,
+          "false_refusal_rate": 0.028
+        },
+        "kuzu_live_300": {
+          "total": 300,
+          "answerable_total": 240,
+          "unanswerable_total": 60,
+          "json_compliance_rate": 0.0,
+          "execution_accuracy_all": 0.5167,
+          "execution_accuracy_en": 0.4667,
+          "execution_accuracy_zh": 0.5667,
+          "direction_trap_ex": 0.3833,
+          "schema_and_direction_valid_rate": 0.7875,
+          "structural_f1": 0.9072,
+          "refusal_precision": 1.0,
+          "refusal_recall": 0.8,
+          "refusal_f1": 0.8889,
+          "false_refusal_rate": 0.0
+        }
+      },
+      "track2_structured_json": {
+        "neo4j_2025v1_500": {
+          "total": 500,
+          "json_compliance_rate": 0.996,
+          "syntax_valid_rate": 0.836,
+          "schema_and_direction_valid_rate": 0.658,
+          "normalized_exact_match": 0.076,
+          "structural_f1": 0.7651,
+          "false_refusal_rate": 0.094
+        },
+        "kuzu_live_300": {
+          "total": 300,
+          "answerable_total": 240,
+          "unanswerable_total": 60,
+          "json_compliance_rate": 1.0,
+          "execution_accuracy_all": 0.5583,
+          "execution_accuracy_en": 0.475,
+          "execution_accuracy_zh": 0.6417,
+          "direction_trap_ex": 0.4333,
+          "schema_and_direction_valid_rate": 0.7875,
+          "structural_f1": 0.8838,
+          "refusal_precision": 0.8571,
+          "refusal_recall": 0.9,
+          "refusal_f1": 0.878,
+          "false_refusal_rate": 0.0375
+        }
+      },
+      "latency_bs1_20": {
+        "samples": 20,
+        "p50_ms": 1695.1,
+        "p95_ms": 3134.8,
+        "mean_ms": 1858.9,
+        "avg_output_chars": 98.7
+      },
+      "elapsed_sec": 451.7
+    },
+    "neo4j_gemma3_4b": {
+      "model_id": "neo4j/text-to-cypher-Gemma-3-4B-Instruct-2025.04.0",
+      "display_name": "Neo4j-Gemma-3-4B-2025.04 (Official)",
+      "track1_native_raw": {
+        "neo4j_2025v1_500": {
+          "total": 500,
+          "json_compliance_rate": 0.0,
+          "syntax_valid_rate": 0.974,
+          "schema_and_direction_valid_rate": 0.948,
+          "normalized_exact_match": 0.35,
+          "structural_f1": 0.9255,
+          "false_refusal_rate": 0.0
+        },
+        "kuzu_live_300": {
+          "total": 300,
+          "answerable_total": 240,
+          "unanswerable_total": 60,
+          "json_compliance_rate": 0.0,
+          "execution_accuracy_all": 0.7042,
+          "execution_accuracy_en": 0.6417,
+          "execution_accuracy_zh": 0.7667,
+          "direction_trap_ex": 0.5,
+          "schema_and_direction_valid_rate": 0.8833,
+          "structural_f1": 0.907,
+          "refusal_precision": 0.0,
+          "refusal_recall": 0.0,
+          "refusal_f1": 0.0,
+          "false_refusal_rate": 0.0
+        }
+      },
+      "track2_structured_json": {
+        "neo4j_2025v1_500": {
+          "total": 500,
+          "json_compliance_rate": 0.0,
+          "syntax_valid_rate": 0.0,
+          "schema_and_direction_valid_rate": 0.0,
+          "normalized_exact_match": 0.0,
+          "structural_f1": 0.0,
+          "false_refusal_rate": 0.0
+        },
+        "kuzu_live_300": {
+          "total": 300,
+          "answerable_total": 240,
+          "unanswerable_total": 60,
+          "json_compliance_rate": 0.0,
+          "execution_accuracy_all": 0.0,
+          "execution_accuracy_en": 0.0,
+          "execution_accuracy_zh": 0.0,
+          "direction_trap_ex": 0.0,
+          "schema_and_direction_valid_rate": 0.0,
+          "structural_f1": 0.0,
+          "refusal_precision": 0.0,
+          "refusal_recall": 0.0,
+          "refusal_f1": 0.0,
+          "false_refusal_rate": 0.0
+        }
+      },
+      "latency_bs1_20": {
+        "samples": 20,
+        "p50_ms": 2249.0,
+        "p95_ms": 4080.7,
+        "mean_ms": 2451.3,
+        "avg_output_chars": 93.9
+      },
+      "elapsed_sec": 455.2
+    },
+    "qwen25_coder_3b": {
+      "model_id": "Qwen/Qwen2.5-Coder-3B-Instruct",
+      "display_name": "Qwen2.5-Coder-3B-Instruct",
+      "track1_native_raw": {
+        "neo4j_2025v1_500": {
+          "total": 500,
+          "json_compliance_rate": 0.0,
+          "syntax_valid_rate": 0.868,
+          "schema_and_direction_valid_rate": 0.556,
+          "normalized_exact_match": 0.094,
+          "structural_f1": 0.796,
+          "false_refusal_rate": 0.016
+        },
+        "kuzu_live_300": {
+          "total": 300,
+          "answerable_total": 240,
+          "unanswerable_total": 60,
+          "json_compliance_rate": 0.0,
+          "execution_accuracy_all": 0.5167,
+          "execution_accuracy_en": 0.5417,
+          "execution_accuracy_zh": 0.4917,
+          "direction_trap_ex": 0.4167,
+          "schema_and_direction_valid_rate": 0.7542,
+          "structural_f1": 0.8992,
+          "refusal_precision": 1.0,
+          "refusal_recall": 0.65,
+          "refusal_f1": 0.7879,
+          "false_refusal_rate": 0.0
+        }
+      },
+      "track2_structured_json": {
+        "neo4j_2025v1_500": {
+          "total": 500,
+          "json_compliance_rate": 0.996,
+          "syntax_valid_rate": 0.894,
+          "schema_and_direction_valid_rate": 0.558,
+          "normalized_exact_match": 0.09,
+          "structural_f1": 0.7961,
+          "false_refusal_rate": 0.0
+        },
+        "kuzu_live_300": {
+          "total": 300,
+          "answerable_total": 240,
+          "unanswerable_total": 60,
+          "json_compliance_rate": 1.0,
+          "execution_accuracy_all": 0.5458,
+          "execution_accuracy_en": 0.575,
+          "execution_accuracy_zh": 0.5167,
+          "direction_trap_ex": 0.4333,
+          "schema_and_direction_valid_rate": 0.775,
+          "structural_f1": 0.9133,
+          "refusal_precision": 1.0,
+          "refusal_recall": 0.0333,
+          "refusal_f1": 0.0645,
+          "false_refusal_rate": 0.0
+        }
+      },
+      "latency_bs1_20": {
+        "samples": 20,
+        "p50_ms": 912.7,
+        "p95_ms": 1440.5,
+        "mean_ms": 929.2,
+        "avg_output_chars": 95.2
+      },
+      "elapsed_sec": 1074.2
+    }
+  },
+  "total_wall_clock_sec": 2036.1
+}
