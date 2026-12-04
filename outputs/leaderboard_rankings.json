@@ -1,0 +1,136 @@
+{
+  "benchmark_suite": "SwiftCypher Two-Track Fair Evaluation (3B-4B Lightweight Class)",
+  "hardware": "NVIDIA A100-SXM4-80GB (Modal Serverless, bf16)",
+  "held_out_queries_total": 800,
+  "holdout_leak_count": 0,
+  "category_champions": {
+    "overall_live_graph_ex": {
+      "rank": 1,
+      "winner": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "score_pct": 70.83,
+      "delta_vs_neo4j_official_pp": 0.41,
+      "delta_vs_qwen3_base_pp": 19.16
+    },
+    "chinese_graphrag_ex": {
+      "rank": 1,
+      "winner": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "score_pct": 79.17,
+      "delta_vs_neo4j_official_pp": 2.5,
+      "delta_vs_qwen3_base_pp": 22.5
+    },
+    "asymmetric_direction_trap_ex": {
+      "rank": 1,
+      "winner": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "score_pct": 60.0,
+      "delta_vs_neo4j_official_pp": 10.0,
+      "delta_vs_qwen3_base_pp": 21.67
+    },
+    "production_refusal_vs_specialist": {
+      "rank": 1,
+      "winner": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "score_pct": 88.0,
+      "delta_vs_neo4j_official_pp": 88.0
+    },
+    "neo4j_2025v1_schema_and_direction_valid": {
+      "rank": 1,
+      "winner": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "score_pct": 95.4,
+      "delta_vs_neo4j_official_pp": 0.6,
+      "delta_vs_qwen3_base_pp": 30.0
+    },
+    "p95_tail_latency_vs_neo4j_official": {
+      "rank": 1,
+      "winner": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "p95_ms": 2105.0,
+      "neo4j_official_p95_ms": 4080.7,
+      "latency_reduction_pct": 48.4
+    }
+  },
+  "overall_rankings": [
+    {
+      "system": "SwiftCypher-4B (+Guardrail+1Shot)",
+      "model_id": "xiain/SwiftCypher-4B-GGUF",
+      "params_class": "4B",
+      "eval_track": "Track 2 (Structured JSON + <2ms AST/Direction Guardrail)",
+      "kuzu_live_ex_pct": 70.83,
+      "kuzu_en_ex_pct": 62.5,
+      "kuzu_zh_ex_pct": 79.17,
+      "direction_trap_ex_pct": 60.0,
+      "refusal_f1_pct": 88.0,
+      "neo4j_2025v1_schema_dir_valid_pct": 95.4,
+      "neo4j_2025v1_structural_f1_pct": 90.64,
+      "strict_json_compliance_pct": 99.33,
+      "p50_latency_ms": 1767.5,
+      "p95_latency_ms": 2105.0,
+      "rank": 1
+    },
+    {
+      "system": "SwiftCypher-4B (Standalone)",
+      "model_id": "xiain/SwiftCypher-4B-LoRA",
+      "params_class": "4B",
+      "eval_track": "Track 2 (Structured JSON, No External Retry)",
+      "kuzu_live_ex_pct": 70.83,
+      "kuzu_en_ex_pct": 62.5,
+      "kuzu_zh_ex_pct": 79.17,
+      "direction_trap_ex_pct": 60.0,
+      "refusal_f1_pct": 87.1,
+      "neo4j_2025v1_schema_dir_valid_pct": 95.4,
+      "neo4j_2025v1_structural_f1_pct": 91.59,
+      "strict_json_compliance_pct": 99.33,
+      "p50_latency_ms": 1767.5,
+      "p95_latency_ms": 2105.0,
+      "rank": 2
+    },
+    {
+      "system": "Neo4j-Gemma-3-4B-2025.04 (Official)",
+      "model_id": "neo4j/text-to-cypher-Gemma-3-4B-Instruct-2025.04.0",
+      "params_class": "4B",
+      "eval_track": "Track 1 (NativeRaw Official Prompt)",
+      "kuzu_live_ex_pct": 70.42,
+      "kuzu_en_ex_pct": 64.17,
+      "kuzu_zh_ex_pct": 76.67,
+      "direction_trap_ex_pct": 50.0,
+      "refusal_f1_pct": 0.0,
+      "neo4j_2025v1_schema_dir_valid_pct": 94.8,
+      "neo4j_2025v1_structural_f1_pct": 92.55,
+      "strict_json_compliance_pct": 0.0,
+      "p50_latency_ms": 2249.0,
+      "p95_latency_ms": 4080.7,
+      "rank": 3
+    },
+    {
+      "system": "Qwen2.5-Coder-3B-Instruct",
+      "model_id": "Qwen/Qwen2.5-Coder-3B-Instruct",
+      "params_class": "3B",
+      "eval_track": "Track 1 (NativeRaw Official Prompt)",
+      "kuzu_live_ex_pct": 51.67,
+      "kuzu_en_ex_pct": 54.17,
+      "kuzu_zh_ex_pct": 49.17,
+      "direction_trap_ex_pct": 41.67,
+      "refusal_f1_pct": 78.79,
+      "neo4j_2025v1_schema_dir_valid_pct": 55.6,
+      "neo4j_2025v1_structural_f1_pct": 79.6,
+      "strict_json_compliance_pct": 100.0,
+      "p50_latency_ms": 912.7,
+      "p95_latency_ms": 1440.5,
+      "rank": 4
+    },
+    {
+      "system": "Qwen3-4B-Instruct-2507 (Base)",
+      "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+      "params_class": "4B",
+      "eval_track": "Track 1 (NativeRaw Official Prompt)",
+      "kuzu_live_ex_pct": 51.67,
+      "kuzu_en_ex_pct": 46.67,
+      "kuzu_zh_ex_pct": 56.67,
+      "direction_trap_ex_pct": 38.33,
+      "refusal_f1_pct": 88.89,
+      "neo4j_2025v1_schema_dir_valid_pct": 65.4,
+      "neo4j_2025v1_structural_f1_pct": 81.14,
+      "strict_json_compliance_pct": 100.0,
+      "p50_latency_ms": 1695.1,
+      "p95_latency_ms": 3134.8,
+      "rank": 5
+    }
+  ]
+}

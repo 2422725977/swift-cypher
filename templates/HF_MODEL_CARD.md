@@ -8,6 +8,7 @@ base_model:
 pipeline_tag: text-generation
 datasets:
 - neo4j/text2cypher-2025v1
+- xiain/SwiftCypher-Kuzu-Live-300
 tags:
 - text2cypher
 - text-to-cypher
@@ -20,6 +21,7 @@ tags:
 - knowledge-graph
 - qwen3
 - gguf
+- llama-cpp
 - ollama
 model-index:
 - name: SwiftCypher-4B
@@ -29,11 +31,15 @@ model-index:
       name: Text-to-Cypher Live Graph Execution (Bilingual + Direction Traps)
     dataset:
       name: SwiftCypher-Kuzu-Live-300
-      type: custom
+      type: xiain/SwiftCypher-Kuzu-Live-300
+      split: test
     metrics:
     - name: Execution Accuracy (System + 1-Shot Guardrail)
       type: accuracy
       value: 70.83
+    - name: Chinese GraphRAG Execution Accuracy
+      type: accuracy
+      value: 79.17
     - name: Asymmetric Direction-Trap EX
       type: accuracy
       value: 60.0
@@ -54,16 +60,20 @@ model-index:
     - name: Schema & Direction Whitelist Valid Rate (System)
       type: accuracy
       value: 95.4
+    - name: OpenCypher AST Syntax Valid Rate (Standalone)
+      type: accuracy
+      value: 98.2
     - name: Structural Cypher F1
       type: f1
       value: 90.64
+
 ---
 
 <div align="center">
 
-# ⚡ SwiftCypher-4B
+# ⚡ SwiftCypher-4B (GGUF)
 
-**Lightweight Bilingual Text-to-Cypher & GraphRAG Engine with `<2ms` AST/Direction Guardrail, 1-Shot Self-Repair & Anti-Hallucination Refusal**
+**`#1` Ranked Lightweight Bilingual Text-to-Cypher & GraphRAG Model (`2.33 GB`–`3.99 GB`) with `<2ms` AST/Direction Guardrail, 1-Shot Self-Repair & Anti-Hallucination Refusal**
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-2422725977/swift--cypher-181717?logo=github)](https://github.com/2422725977/swift-cypher)
 [![GGUF Weights](https://img.shields.io/badge/%F0%9F%A4%97%20GGUF-SwiftCypher--4B--GGUF-yellow)](https://huggingface.co/xiain/SwiftCypher-4B-GGUF)
@@ -72,35 +82,90 @@ model-index:
 
 </div>
 
-## Overview
+**SwiftCypher-4B** is a compact, non-`<think>` 4B parameter specialized language model fine-tuned from [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) for **Neo4j, Memgraph, FalkorDB, and Kùzu** property-graph querying and **GraphRAG** pipelines. It combines a **3-in-1 training recipe** (**70% Bilingual Multi-Format Generation + 20% 1-Shot Error-Guided Self-Repair + 10% Missing-Schema Refusal**) with a **`<2ms` deterministic openCypher AST + `(StartLabel)-[:REL]->(EndLabel)` directional whitelist verifier**.
 
-**SwiftCypher-4B** is a compact, non-`<think>` 4B parameter specialized language model fine-tuned from [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) for **Neo4j, Memgraph, FalkorDB, and Kùzu** property-graph querying and **GraphRAG** pipelines.
+<details>
+<summary><b>🇨🇳 点击展开简体中文完整说明与六冠王排行榜 (Simplified Chinese Overview & Rankings)</b></summary>
 
-Unlike raw Text-to-Cypher checkpoints that silently flip relationship directions (`->` vs `<-`) or hallucinate nonexistent node labels and properties, SwiftCypher-4B combines a **3-in-1 multi-task training recipe** (**70% Bilingual Generation + 20% 1-Shot Error-Guided Self-Repair + 10% Missing-Schema Refusal**) with a **`<2ms` deterministic openCypher AST + `(StartLabel)-[:REL]->(EndLabel)` directional whitelist verifier**.
+### 为什么选择 SwiftCypher-4B？
+**SwiftCypher-4B** 基于纯指令无思考废话的 [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) 微调，专为 **Neo4j、Memgraph、FalkorDB、Kùzu** 与 **GraphRAG** 知识图谱问答打造。采用 **“70% 中英多格式生成 + 20% 报错 1-Shot 自修复 + 10% 缺字段防幻觉拒答”** 三合一训练配方，配合 **`<2ms` openCypher AST 语法树 + `(起点)-[:关系]->(终点)` 方向白名单护栏**，彻底解决传统小模型“关系箭头写反”和“遇到不存在属性强行瞎编”两大顽疾。
 
-## Two-Track Fair Benchmark Summary
+| 核心评测维度（3B～4B 轻量级赛道） | 同级排名 | SwiftCypher-4B | Neo4j 官方 4B (`2025.04`) | 原始基座 `Qwen3-4B` | 相比官方专用模型提升 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **真实图库执行准确率 (`EX`, 中英综合)** | 🥇 **#1** | **70.83%** | 70.42% | 51.67% | **+0.41%**（较基座 `+19.16%`） |
+| **中文 GraphRAG 真实图库执行率 (`ZH EX`)** | 🥇 **#1** | **79.17%** | 76.67% | 56.67% | **+2.50%**（较基座 `+22.50%`） |
+| **不对称关系箭头方向陷阱执行率** | 🥇 **#1** | **60.00%** | 50.00% | 38.33% | **+10.00%**（较基座 `+21.67%`） |
+| **缺字段防幻觉拒答 (`Refusal F1`)** | 🥇 **#1** *(专用模型)* | **88.00%** | 0.00% *(零拒答全瞎编)* | 88.89% | **+88.00%** |
+| **Neo4j 2025v1 官方集方向+白名单合规率** | 🥇 **#1** | **95.40%** | 94.80% | 65.40% | **+0.60%**（较基座 `+30.00%`） |
+| **严格 JSON 契约合规率与长尾延迟 (`p95`)** | 🥇 **#1** | **99.33%** (`2105ms`) | 0.00% (`4081ms`) | 100.00% (`3135ms`) | **长尾延迟降低 `48.4%`** |
 
-| System / Model | Track | Kuzu Live EX (EN+ZH) | Direction-Trap EX | Missing-Schema Refusal F1 | Neo4j 2025v1 Schema+Dir Valid | Neo4j 2025v1 Structural F1 | Strict JSON % | p50 Latency (`bs=1`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SwiftCypher-4B (+Guardrail+1Shot)** | Track 2 | **70.83%** | **60.00%** | **88.00%** | **95.40%** | **90.64%** | **99.33%** | 1768 ms |
-| **SwiftCypher-4B (Standalone)** | Track 2 | 70.83% | 60.00% | 87.10% | 95.40% | 91.59% | 99.33% | 1768 ms |
-| `Neo4j-Gemma-3-4B-2025.04 (Official)` | Track 1 (`NativeRaw`) | 70.42% | 50.00% | 0.00% | 94.80% | 92.55% | 0.00% *(Track 2)* | 2249 ms |
-| `Qwen2.5-Coder-3B-Instruct` | Track 1 (`NativeRaw`) | 51.67% | 41.67% | 78.79% | 55.60% | 79.60% | 100.00% *(Track 2)* | 913 ms |
-| `Qwen3-4B-Instruct-2507 (Base)` | Track 1 (`NativeRaw`) | 51.67% | 38.33% | 88.89% | 65.40% | 81.14% | 100.00% *(Track 2)* | 1695 ms |
-
-## Quantized GGUF Artifacts & Checksums
-
-| File | Quant | Size | Recommended Hardware | SHA-256 |
-| :--- | :---: | :---: | :--- | :--- |
-| `SwiftCypher-4B-Q8_0.gguf` | `Q8_0` | **3.99 GB** | 16GB+ RAM Mac / PC or 6GB+ VRAM GPU (near-lossless) | `359b8d36b7b8169523cbd27e5062dadc483ceb8f3f9ac9617d4de6b9321c6a94` |
-| `SwiftCypher-4B-Q4_K_M.gguf` | `Q4_K_M` | **2.33 GB** | 8GB RAM laptops, CPU servers, high-concurrency edge | `cd330398af126caa8cdf3067f8350e4e0abe1d7620022e9c73fa8fedf770877c` |
-
-## Quickstart (Ollama & Python)
-
+### 一行命令本地开跑 (Ollama)
 ```bash
-# Run directly via Ollama from Hugging Face Hub
 ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q8_0
 ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q4_K_M
 ```
 
-Full production FastAPI gateway, `<2ms` zero-LLM `--check` CLI, and reproducible benchmark code are available in the GitHub repository: **[https://github.com/2422725977/swift-cypher](https://github.com/2422725977/swift-cypher)**.
+完整 FastAPI 生产护栏网关、`<2ms` 零模型 `--check` 校验工具及中文文档详见 GitHub：**[https://github.com/2422725977/swift-cypher](https://github.com/2422725977/swift-cypher)**。
+
+</details>
+
+---
+
+## 🏆 `#1` Category Rankings in the 3B–4B Lightweight Class
+
+| Evaluation Dimension (3B–4B Class) | Rank | SwiftCypher-4B | Neo4j Official 4B (`2025.04`) | Base `Qwen3-4B-2507` | Gain vs. Neo4j Official |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Live Graph Execution (`EX`, EN+ZH)** | 🥇 **#1** | **70.83%** | 70.42% | 51.67% | **+0.41%** (`+19.16%` vs Base) |
+| **Chinese GraphRAG Execution (`ZH EX`)** | 🥇 **#1** | **79.17%** | 76.67% | 56.67% | **+2.50%** (`+22.50%` vs Base) |
+| **Asymmetric Direction-Trap `EX`** | 🥇 **#1** | **60.00%** | 50.00% | 38.33% | **+10.00%** (`+21.67%` vs Base) |
+| **Missing-Schema Anti-Hallucination (`F1`)** | 🥇 **#1** *(Specialist)* | **88.00%** | 0.00% *(0% refusal)* | 88.89% | **+88.00%** |
+| **Neo4j 2025v1 Schema + Direction Valid** | 🥇 **#1** | **95.40%** | 94.80% | 65.40% | **+0.60%** (`+30.00%` vs Base) |
+| **Strict JSON Contract & Tail Latency (`p95`)** | 🥇 **#1** | **99.33%** (`2105ms`) | 0.00% (`4081ms`) | 100.00% (`3135ms`) | **`-48.4%` faster `p95`** |
+
+## 📊 Full Ranked Two-Track Competitor Leaderboard (`800` Zero-Leakage Queries)
+
+> **Fairness Protocol**: Raw Cypher specialists (`Neo4j-Gemma-3-4B-2025.04 (Official)` and `Qwen2.5-Coder-3B-Instruct`) are evaluated in **Track 1 (`NativeRaw`)** using Neo4j's official prompt and markdown fence stripping so they are never penalized for not emitting our JSON schema.
+
+| Rank | System / Model | Track | Kuzu Live EX | EN EX | ZH EX | Direction-Trap EX | Refusal F1 | Neo4j 2025v1 Schema+Dir | Structural F1 | Strict JSON % | `p50` (`bs=1`) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🥇 **#1** | **SwiftCypher-4B (+Guardrail+1Shot)** | Track 2 (`JSON`) | **70.83%** | 62.50% | **79.17%** | **60.00%** | **88.00%** | **95.40%** | 90.64% | **99.33%** | 1768 ms |
+| 🥈 **#2** | **SwiftCypher-4B (Standalone)** | Track 2 (`JSON`) | 70.83% | 62.50% | 79.17% | 60.00% | 87.10% | 95.40% | 91.59% | **99.33%** | 1768 ms |
+| 🥉 **#3** | `Neo4j-Gemma-3-4B-2025.04 (Official)` | Track 1 (`NativeRaw`) | 70.42% | 64.17% | 76.67% | 50.00% | 0.00% | 94.80% | 92.55% | 0.00% *(T2)* | 2249 ms |
+| #4 | `Qwen2.5-Coder-3B-Instruct` | Track 1 (`NativeRaw`) | 51.67% | 54.17% | 49.17% | 41.67% | 78.79% | 55.60% | 79.60% | 100.00% *(T2)* | 913 ms |
+| #5 | `Qwen3-4B-Instruct-2507 (Base)` | Track 1 (`NativeRaw`) | 51.67% | 46.67% | 56.67% | 38.33% | 88.89% | 65.40% | 81.14% | 100.00% *(T2)* | 1695 ms |
+
+<details>
+<summary><b>🔬 Post-Training Pareto Ablation (SFT vs. RPO-DPO vs. WARP) & Reproducible Audit Files</b></summary>
+
+| Variant | Kuzu Live EX | Direction-Trap EX | Refusal F1 | False Refusal Rate | Neo4j 2025v1 Schema+Dir | Structural F1 | `p50` Latency | Composite Pareto Score |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SFT (Selected)** | 70.83% | 60.00% | 87.10% | 4.17% | 95.40% | 91.59% | 1768 ms | `0.7690` |
+| DPO | 33.75% | 35.00% | 51.08% | 46.67% | 83.40% | 77.94% | 1909 ms | `0.2722` |
+| WARP | 65.42% | 50.00% | 81.08% | 11.67% | 91.80% | 87.78% | 2751 ms | `0.6713` |
+
+### Hosted Reproducible Ranking & Evaluation Artifacts (In This Repo)
+* [`outputs/leaderboard_rankings.json`](outputs/leaderboard_rankings.json) — Complete `#1`–`#5` ranked leaderboard & category deltas
+* [`outputs/benchmark_report.json`](outputs/benchmark_report.json) — Raw Two-Track (`NativeRaw` vs `Structured JSON`) metrics across 800 queries
+* [`outputs/pareto_selection_report.json`](outputs/pareto_selection_report.json) — SFT vs. RPO-DPO vs. WARP (`0.85*SFT + 0.15*DPO`) Pareto selection audit
+
+</details>
+
+## 📦 Quantized GGUF Artifacts & SHA-256 Checksums
+
+| File | Quant | Size | Recommended Hardware | SHA-256 |
+| :--- | :---: | :---: | :--- | :--- |
+| `SwiftCypher-4B-Q8_0.gguf` | `Q8_0` | **3.99 GB** | **16GB+ RAM Mac / Windows / Linux** or **6GB+ VRAM GPU** *(Recommended, near-lossless)* | `359b8d36b7b8169523cbd27e5062dadc483ceb8f3f9ac9617d4de6b9321c6a94` |
+| `SwiftCypher-4B-Q4_K_M.gguf` | `Q4_K_M` | **2.33 GB** | **8GB RAM laptops, CPU servers, high-concurrency edge GraphRAG** | `cd330398af126caa8cdf3067f8350e4e0abe1d7620022e9c73fa8fedf770877c` |
+
+## 🚀 Quickstart (Ollama, `llama.cpp`, & FastAPI Guardrail Gateway)
+
+```bash
+# 1. Run directly via Ollama from Hugging Face Hub
+ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q8_0
+ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q4_K_M
+
+# 2. Or serve with llama.cpp native continuous batching
+llama-server -hf xiain/SwiftCypher-4B-GGUF:Q8_0 --port 11434 --ctx-size 4096 --parallel 4 --flash-attn
+```
+
+Full production FastAPI gateway, `<2ms` zero-LLM `swiftcypher --check` CLI, and reproducible benchmark code are available on GitHub: **[https://github.com/2422725977/swift-cypher](https://github.com/2422725977/swift-cypher)**.

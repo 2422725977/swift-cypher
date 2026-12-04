@@ -4,9 +4,14 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .superpowers/
-data/
+data/*
+!data/processed/
+data/processed/*
+!data/processed/manifest.json
 models/
 outputs/*
 !outputs/*_report.json
 !outputs/checksums.json
+!outputs/leaderboard_rankings.json
+!outputs/hf_official_benchmarks.json
 .DS_Store
