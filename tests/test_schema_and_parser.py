@@ -123,3 +123,30 @@ def test_parse_node_only_schema_without_relationships():
     s = parse_graph_schema(node_only)
     assert s.nodes == {"Article": {"title"}}
     assert s.triplets == set()
+
+
+def test_parse_apoc_meta_json_schema():
+    apoc_json = """{
+      "Driver": {
+        "type": "node",
+        "properties": {"Name": {"type": "STRING"}, "Age": {"type": "INTEGER"}},
+        "relationships": {
+          "ATTENDS": {
+            "direction": "out",
+            "labels": ["School"],
+            "properties": {"Years_Working": {"type": "INTEGER"}}
+          }
+        }
+      },
+      "School": {
+        "type": "node",
+        "properties": {"Grade": {"type": "STRING"}},
+        "relationships": {}
+      }
+    }"""
+    s = parse_graph_schema(apoc_json)
+    assert {"Name", "Age"} <= s.nodes["Driver"]
+    assert "Grade" in s.nodes["School"]
+    assert ("Driver", "ATTENDS", "School") in s.triplets
+    assert "Years_Working" in s.rel_props["ATTENDS"]
+

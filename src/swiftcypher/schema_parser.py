@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 
@@ -89,10 +90,46 @@ def _extract_brace_props(brace_body: str | None) -> set[str]:
 
 
 def parse_graph_schema(schema_text: str) -> GraphSchema:
-    """Parse Neo4j Markdown, Property-Map/Dict, or Compact Arrow DDL schema text into GraphSchema."""
+    """Parse Neo4j Markdown, APOC JSON, Property-Map/Dict, or Compact Arrow DDL schema text into GraphSchema."""
     gs = GraphSchema()
     if not schema_text or not schema_text.strip():
         return gs
+
+    stripped = schema_text.strip()
+    if stripped.startswith("{") and stripped.endswith("}"):
+        try:
+            apoc_obj = json.loads(stripped)
+            if isinstance(apoc_obj, dict) and any(
+                isinstance(v, dict) and ("properties" in v or "type" in v) for v in apoc_obj.values()
+            ):
+                for key, entry in apoc_obj.items():
+                    if not isinstance(entry, dict):
+                        continue
+                    etype = str(entry.get("type", "")).lower()
+                    props_dict = entry.get("properties")
+                    prop_names = set(props_dict.keys()) if isinstance(props_dict, dict) else set()
+                    if etype == "relationship":
+                        gs.rel_props.setdefault(key, set()).update(prop_names)
+                    else:
+                        gs.nodes.setdefault(key, set()).update(prop_names)
+                        rels_dict = entry.get("relationships")
+                        if isinstance(rels_dict, dict):
+                            for r_type, r_info in rels_dict.items():
+                                if not isinstance(r_info, dict):
+                                    continue
+                                r_p = r_info.get("properties")
+                                if isinstance(r_p, dict) and r_p:
+                                    gs.rel_props.setdefault(r_type, set()).update(r_p.keys())
+                                direction = str(r_info.get("direction", "out")).lower()
+                                for tgt_lbl in r_info.get("labels", []) or []:
+                                    gs.nodes.setdefault(str(tgt_lbl), set())
+                                    if direction == "in":
+                                        gs.triplets.add((str(tgt_lbl), r_type, key))
+                                    else:
+                                        gs.triplets.add((key, r_type, str(tgt_lbl)))
+                return gs
+        except Exception:
+            pass
 
     # 1. Extract all forward & reverse arrow triplets across the entire text (handles chained arrows too)
     # To support chained (:A)-[:R1]->(:B)-[:R2]->(:C), scan iteratively with overlapping start

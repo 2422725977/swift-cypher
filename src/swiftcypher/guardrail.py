@@ -15,6 +15,7 @@ from antlr4 import CommonTokenStream, InputStream, Token
 from antlr4.error.ErrorListener import ErrorListener
 from antlr4_cypher import CypherLexer, CypherParser, CypherParserVisitor
 
+from swiftcypher.schema import unescape_cypher_whitespace
 from swiftcypher.schema_parser import GraphSchema, parse_graph_schema
 
 
@@ -109,6 +110,7 @@ class _SchemaASTInspector(CypherParserVisitor):
         self.extracted_labels: list[str] = []
         self.extracted_rel_types: list[str] = []
         self.errors: list[tuple[str, str]] = []  # (error_code, message)
+        self._in_shortest_path: int = 0
 
     def _add_error(self, code: str, msg: str) -> None:
         if not any(existing_msg == msg for _, existing_msg in self.errors):
@@ -260,8 +262,8 @@ class _SchemaASTInspector(CypherParserVisitor):
             if rel_var and rel_types:
                 self.rel_vars.setdefault(rel_var, set()).update(rel_types)
 
-            # Check variable-length hop bounds (* / *1.. / *1..50)
-            if detail and detail.rangeLit() and self.max_varlen_hops is not None:
+            # Check variable-length hop bounds (* / *1.. / *1..50), permitting shortestPath((a)-[*]-(b))
+            if detail and detail.rangeLit() and self.max_varlen_hops is not None and self._in_shortest_path == 0:
                 rng_txt = detail.rangeLit().getText().replace(" ", "")
                 # rng_txt looks like "*", "*2", "*1..", "*..5", "*1..4"
                 body = rng_txt.lstrip("*")
@@ -410,12 +412,20 @@ class _SchemaASTInspector(CypherParserVisitor):
                 self.node_vars.setdefault(dst_var, set()).update(allowed_dsts)
 
     def visitPatternElem(self, ctx: CypherParser.PatternElemContext) -> Any:
-        if ctx.patternElem():
-            return self.visit(ctx.patternElem())
-        if ctx.nodePattern():
-            self._inspect_chain(ctx.nodePattern(), list(ctx.patternElemChain() or []))
-            return None
-        return self.visitChildren(ctx)
+        raw_head = ctx.getText()[:20].lower()
+        is_sp = raw_head.startswith(("shortestpath(", "allshortestpaths("))
+        if is_sp:
+            self._in_shortest_path += 1
+        try:
+            if ctx.patternElem():
+                return self.visit(ctx.patternElem())
+            if ctx.nodePattern():
+                self._inspect_chain(ctx.nodePattern(), list(ctx.patternElemChain() or []))
+                return None
+            return self.visitChildren(ctx)
+        finally:
+            if is_sp:
+                self._in_shortest_path -= 1
 
     def visitRelationshipsChainPattern(self, ctx: CypherParser.RelationshipsChainPatternContext) -> Any:
         if ctx.nodePattern():
@@ -492,7 +502,11 @@ class _SchemaASTInspector(CypherParserVisitor):
         names = list(ctx.name() or [])
         atom = ctx.atom()
         if names and atom and atom.symbol():
-            base_var = _unquote(atom.symbol().getText())
+            raw_sym = atom.symbol().getText().strip()
+            # Ignore numeric float literals parsed by antlr4-cypher as symbol(digits).name(digits)
+            if raw_sym and not raw_sym.startswith("`") and raw_sym[0].isdigit():
+                return self.visitChildren(ctx)
+            base_var = _unquote(raw_sym)
             prop = _unquote(names[0].getText())
             if base_var in self.node_vars:
                 self._validate_node_property(prop, self.node_vars[base_var], base_var)
@@ -577,7 +591,7 @@ def validate_cypher(
     else:
         parsed_schema = schema
 
-    query_str = cypher.strip()
+    query_str = unescape_cypher_whitespace(cypher).strip()
 
     # 1. Lexer & Parser with silent custom error listener
     err_listener = _SilentSyntaxErrorListener()

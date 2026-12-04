@@ -97,6 +97,20 @@ def test_placeholder_and_unbounded_varlen_dos_gate():
     bounded = validate_cypher("MATCH (a:Person)-[:KNOWS*1..4]->(b:Person) RETURN b.name", SCHEMA, max_varlen_hops=10)
     assert bounded.valid, bounded.errors
 
+    # shortestPath((a)-[*]-(b)) is bounded BFS in Cypher and must be permitted!
+    sp = validate_cypher(
+        "MATCH p = shortestPath((a:Person {name: 'Alice'})-[:KNOWS*]-(b:Person {name: 'Bob'})) RETURN p",
+        SCHEMA,
+        max_varlen_hops=10,
+    )
+    assert sp.valid, sp.errors
+
+
+def test_float_literals_and_escaped_newlines_valid():
+    q = "MATCH (p:Person)-[r:PURCHASED]->(pr:Product)\\nWHERE pr.price >= 19.95 AND r.quantity = 2.0\\nRETURN p.name"
+    res = validate_cypher(q, SCHEMA)
+    assert res.valid, res.errors
+
 
 def test_chained_multi_hop_reversed_arrow_detected_while_self_rel_allowed():
     ok = validate_cypher("MATCH (a:Person)<-[:KNOWS]-(b:Person) RETURN a.name", SCHEMA)

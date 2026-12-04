@@ -75,6 +75,41 @@ def _escape_raw_control_chars_in_json_strings(text: str) -> str:
     return "".join(out)
 
 
+def unescape_cypher_whitespace(cypher: str) -> str:
+    """Convert literal '\\n', '\\r', '\\t' outside string quotes into real whitespace."""
+    if "\\" not in cypher:
+        return cypher
+    out: list[str] = []
+    in_quote: str | None = None
+    i = 0
+    n = len(cypher)
+    while i < n:
+        ch = cypher[i]
+        if in_quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(cypher[i + 1])
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            in_quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "\\" and i + 1 < n and cypher[i + 1] in ("n", "r", "t"):
+            nxt = cypher[i + 1]
+            out.append("\n" if nxt == "n" else (" " if nxt == "t" else ""))
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def strip_think_and_fences(raw: str) -> str:
     """Remove <think>...</think> blocks and outer markdown code fences."""
     cleaned = _THINK_RE.sub("", raw or "").strip()
@@ -119,7 +154,7 @@ def parse_model_output(raw: str, *, allow_raw_fallback: bool = False) -> CypherO
                         elif isinstance(val, str):
                             data[list_key] = [val] if val.strip() else []
                     out = CypherOutput.model_validate(data)
-                    out.cypher = out.cypher.strip().rstrip(";").strip()
+                    out.cypher = unescape_cypher_whitespace(out.cypher).strip().rstrip(";").strip()
                     if not out.answerable:
                         out.cypher = ""
                     return out
@@ -129,8 +164,7 @@ def parse_model_output(raw: str, *, allow_raw_fallback: bool = False) -> CypherO
     if allow_raw_fallback:
         # Strip optional leading "Cypher:" prefix emitted by raw specialist models
         raw_q = re.sub(r"^\s*cypher\s*:\s*", "", cleaned, flags=re.IGNORECASE).strip()
-        # Take up to trailing explanation lines if multiple paragraphs exist
-        raw_q = raw_q.rstrip(";").strip()
+        raw_q = unescape_cypher_whitespace(raw_q).rstrip(";").strip()
         if raw_q and (_CYPHER_START_RE.match(raw_q) or "MATCH " in raw_q.upper() or "RETURN " in raw_q.upper()):
             return CypherOutput(
                 plan="",
