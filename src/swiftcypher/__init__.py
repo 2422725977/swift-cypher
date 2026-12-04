@@ -1,5 +1,6 @@
 """SwiftCypher: Lightweight Bilingual Text-to-Cypher & GraphRAG Guardrail Engine."""
 
+from swiftcypher.guardrail import GuardrailResult, validate_cypher
 from swiftcypher.schema import (
     SYSTEM_PROMPT,
     CypherOutput,
@@ -21,6 +22,7 @@ __all__ = [
     "SYSTEM_PROMPT",
     "CypherOutput",
     "GraphSchema",
+    "GuardrailResult",
     "build_generate_messages",
     "build_repair_messages",
     "export_json_schema",
@@ -28,4 +30,5 @@ __all__ = [
     "parse_model_output",
     "render_compact_ddl",
     "render_property_map",
+    "validate_cypher",
 ]
