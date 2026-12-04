@@ -1,0 +1,14 @@
+{
+  "gguf_repo": "https://huggingface.co/xiain/SwiftCypher-4B-GGUF",
+  "lora_repo": "https://huggingface.co/xiain/SwiftCypher-4B-LoRA",
+  "verified_lfs": {
+    "SwiftCypher-4B-Q8_0.gguf": {
+      "size_bytes": 4280404864,
+      "sha256": "359b8d36b7b8169523cbd27e5062dadc483ceb8f3f9ac9617d4de6b9321c6a94"
+    },
+    "SwiftCypher-4B-Q4_K_M.gguf": {
+      "size_bytes": 2497280384,
+      "sha256": "cd330398af126caa8cdf3067f8350e4e0abe1d7620022e9c73fa8fedf770877c"
+    }
+  }
+}
