@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip build
+          pip install -e ".[serve]" pytest pyyaml kuzu modal
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Smoke-test CLI and MCP server
+        run: |
+          swiftcypher --check --schema "(:User {id: STRING})-[:PURCHASED]->(:Product {name: STRING})" --cypher "MATCH (u:User)-[:PURCHASED]->(p:Product) RETURN p.name" | grep -q '"valid": true'
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n' | swiftcypher-mcp | grep -q 'validate_cypher_query'
+
+      - name: Build sdist and wheel
+        if: matrix.python-version == '3.12'
+        run: python -m build

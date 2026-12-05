@@ -16,7 +16,7 @@ from swiftcypher.schema_parser import (
     render_property_map,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "SYSTEM_PROMPT",

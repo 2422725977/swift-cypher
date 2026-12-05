@@ -24,7 +24,7 @@ from swiftcypher.schema_parser import parse_graph_schema
 
 app = FastAPI(
     title="SwiftCypher Guardrail API Gateway",
-    version="0.1.0",
+    version="0.2.0",
     description="Lightweight Bilingual Text-to-Cypher & GraphRAG API with <5ms AST/Direction Guardrail & 1-Shot Self-Repair",
 )
 

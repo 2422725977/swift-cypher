@@ -5,6 +5,7 @@
 **`#1` Ranked Lightweight Bilingual Text-to-Cypher & GraphRAG Model + `<2ms` AST/Direction Guardrail Gateway**  
 *Starts at 2.33 GB · Runs Offline on Mac / Windows / Linux · Native Support for Neo4j, Memgraph, FalkorDB & Kùzu*
 
+[![CI](https://github.com/2422725977/swift-cypher/actions/workflows/ci.yml/badge.svg)](https://github.com/2422725977/swift-cypher/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![Hugging Face GGUF](https://img.shields.io/badge/%F0%9F%A4%97%20GGUF-SwiftCypher--4B--GGUF-yellow)](https://huggingface.co/xiain/SwiftCypher-4B-GGUF)
 [![Hugging Face LoRA](https://img.shields.io/badge/%F0%9F%A4%97%20LoRA-SwiftCypher--4B--LoRA-blue)](https://huggingface.co/xiain/SwiftCypher-4B-LoRA)
@@ -15,6 +16,10 @@
 **English** · [**简体中文**](README_zh.md)
 
 [Rankings & Highlights](#why-swiftcypher) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Downloads](#downloads) · [Quickstart](#quickstart) · [Contract](#contract) · [Limitations](#limitations)
+
+<br />
+
+![SwiftCypher Demo](assets/demo.gif)
 
 </div>
 
@@ -142,7 +147,9 @@ ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q8_0
 ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q4_K_M
 ```
 
-### 2. CLI + Zero-LLM `<2ms` Deterministic `--check` Validator
+### 2. Zero-Dependency MCP Server (`swiftcypher-mcp`) & `<2ms` CLI Validator
+
+Expose `validate_cypher_query`, `parse_graph_schema`, and `generate_cypher` to **Claude Desktop, Claude Code, Cursor, or Antigravity** over stdio with zero extra MCP dependencies:
 
 ```bash
 git clone https://github.com/2422725977/swift-cypher.git && cd swift-cypher
@@ -155,11 +162,26 @@ swiftcypher --check \
   --cypher "MATCH (p:Product)-[:PURCHASED]->(u:Person) RETURN u.name"
 ```
 
-### 3. `llama.cpp` High-Concurrency Native Server
+```json
+{
+  "mcpServers": {
+    "swiftcypher": {
+      "command": "swiftcypher-mcp"
+    }
+  }
+}
+```
+
+### 3. `llama.cpp` High-Concurrency Native Server & Docker Gateway
 
 ```bash
+# Option A: llama.cpp high-concurrency local inference server
 llama-server -hf xiain/SwiftCypher-4B-GGUF:Q8_0 \
   --port 11434 --ctx-size 4096 --parallel 4 --flash-attn
+
+# Option B: Build & run the containerized FastAPI guardrail gateway
+docker build -t swiftcypher-gateway .
+docker run -d --name swiftcypher -p 8000:8000 -e SWIFTCYPHER_API_KEYS="sk-prod-key-1" swiftcypher-gateway
 ```
 
 ### 4. Production FastAPI Guardrail Gateway (Auth + Rate Limit + 1-Shot Repair + Optional Neo4j `EXPLAIN`)
@@ -241,24 +263,37 @@ Every response conforms strictly to `CypherOutput.model_json_schema()` ([`src/sw
 
 ```text
 swift-cypher/
+├── .github/workflows/ci.yml # Automated pytest + CLI/MCP smoke + build CI (Python 3.11–3.12)
+├── assets/demo.gif          # Terminal demo animation (direction trap, unknown property, valid Cypher)
+├── Dockerfile               # Containerized FastAPI guardrail gateway
 ├── src/swiftcypher/
-│   ├── schema.py           # Compact SYSTEM_PROMPT, Pydantic JSON contract & recovery
-│   ├── schema_parser.py    # 4-format parser (Markdown, APOC JSON, Property-Map, Arrow DDL)
-│   ├── guardrail.py        # <2ms antlr4-cypher AST + directional whitelist + Neo4j EXPLAIN
-│   ├── engine.py           # Constrained JSON client + 1-shot error-guided self-repair
-│   ├── kuzu_bench.py       # 6-domain embedded Kuzu live execution suite (300 EN+ZH cases)
-│   ├── eval_metrics.py     # Fair Two-Track (NativeRaw vs Structured JSON) metrics
-│   └── cli.py              # swiftcypher CLI including zero-LLM --check mode
-├── serve/api_gateway.py    # Production FastAPI gateway (Bearer auth, rate limit, guardrail)
+│   ├── schema.py            # Compact SYSTEM_PROMPT, Pydantic JSON contract & recovery
+│   ├── schema_parser.py     # 4-format parser (Markdown, APOC JSON, Property-Map, Arrow DDL)
+│   ├── guardrail.py         # <2ms antlr4-cypher AST + directional whitelist + Neo4j EXPLAIN
+│   ├── engine.py            # Constrained JSON client + 1-shot error-guided self-repair
+│   ├── mcp_server.py        # Zero-extra-dependency stdio MCP server (`swiftcypher-mcp`)
+│   ├── kuzu_bench.py        # 6-domain embedded Kuzu live execution suite (300 EN+ZH cases)
+│   ├── eval_metrics.py      # Fair Two-Track (NativeRaw vs Structured JSON) metrics
+│   └── cli.py               # swiftcypher CLI including `--check` & `--mcp` modes
+├── serve/api_gateway.py     # Production FastAPI gateway (Bearer auth, rate limit, guardrail)
 ├── scripts/
-│   ├── build_dataset.py    # 12-core parallel dataset builder (20k SFT + 2.7k DPO, 0 leakage)
-│   ├── modal_pipeline.py   # CPU-first upload + parallel A100 SFT/DPO/WARP/Bench/GGUF/HF
-│   ├── modal_hf_eval.py    # Official HF IFStruct v1.0 & IFBench vLLM benchmark runner
+│   ├── build_dataset.py     # 12-core parallel dataset builder (20k SFT + 2.7k DPO, 0 leakage)
+│   ├── generate_demo_gif.py # Reproducible terminal demo GIF generator
+│   ├── modal_pipeline.py    # CPU-first upload + parallel A100 SFT/DPO/WARP/Bench/GGUF/HF
+│   ├── modal_hf_eval.py     # Official HF IFStruct v1.0 & IFBench vLLM benchmark runner
 │   └── publish_hf_rankings.py # Syncs rankings, reports & .eval_results to Hugging Face
-├── outputs/                # Reproducible leaderboard, Pareto, benchmark & SHA-256 JSON reports
-├── templates/              # Tailored Hugging Face Model Cards (-GGUF & -LoRA)
-└── tests/                  # 30 offline unit, guardrail, Kuzu execution & release tests
+├── outputs/                 # Reproducible leaderboard, Pareto, benchmark & SHA-256 JSON reports
+├── templates/               # Tailored Hugging Face Model Cards (-GGUF & -LoRA)
+└── tests/                   # 32 offline unit, guardrail, MCP, Kuzu execution & release tests
 ```
+
+## 🔗 Related Local-First Specialist SLMs
+
+| Project | Domain & Focus | Guardrail & Key Metric | Links |
+| :--- | :--- | :--- | :--- |
+| **SwiftCypher-4B** *(this repo)* | Neo4j / Memgraph Text-to-Cypher & GraphRAG | `<2ms` AST & edge-direction guardrail + MCP (`#1` 3B–4B EX `70.83%`, `79.17%` ZH) | [GitHub](https://github.com/2422725977/swift-cypher) · [🤗 GGUF](https://huggingface.co/xiain/SwiftCypher-4B-GGUF) |
+| **SafeShell-3B-v4** | Linux Bash, DevOps & Agent Shell Safety | `<2ms` `bash -n` + ShellCheck + Claude Hook & MCP (`96.0%` MissRec, `98.7%` Clean) | [GitHub](https://github.com/2422725977/safeshell) · [🤗 GGUF](https://huggingface.co/xiain/SafeShell-3B-v4-GGUF) |
+| **SwiftSQL-3B** | PostgreSQL / MySQL / SQLite Text-to-SQL | `<2ms` read-only `sqlglot` guardrail + MCP (`98.77%` refusal F1, `100%` JSON) | [GitHub](https://github.com/2422725977/swift-sql) · [🤗 GGUF](https://huggingface.co/xiain/SwiftSQL-3B-GGUF) |
 
 ## 📄 Citation
 

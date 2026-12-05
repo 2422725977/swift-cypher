@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
 from swiftcypher.engine import SwiftCypherEngine
 from swiftcypher.guardrail import validate_cypher
+from swiftcypher.mcp_server import SwiftCypherMCPServer
 
 
 def _read_text_or_file(val: str) -> str:
@@ -23,7 +25,12 @@ def main(argv: list[str] | None = None) -> int:
         prog="swiftcypher",
         description="SwiftCypher CLI: Bilingual Text-to-Cypher & <5ms Deterministic AST/Direction Guardrail",
     )
-    parser.add_argument("--schema", required=True, help="Graph schema text or path to schema file.")
+    parser.add_argument("--schema", default="", help="Graph schema text or path to schema file.")
+    parser.add_argument(
+        "--mcp",
+        action="store_true",
+        help="Start the zero-extra-dependency stdio MCP server (same as swiftcypher-mcp).",
+    )
     parser.add_argument(
         "--check",
         action="store_true",
@@ -37,6 +44,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-repair", action="store_true", help="Disable automatic 1-shot self-repair.")
 
     args = parser.parse_args(argv)
+    if args.mcp:
+        return SwiftCypherMCPServer().serve_stream(sys.stdin, sys.stdout)
+
+    if not args.schema.strip():
+        parser.error("--schema is required unless --mcp is specified.")
+
     schema_text = _read_text_or_file(args.schema)
 
     if args.check:

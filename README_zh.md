@@ -5,6 +5,7 @@
 **3B～4B 轻量赛道六项 `#1` · 不写反箭头、不瞎编属性的中英双语 Text-to-Cypher 图查询模型与护栏网关**  
 *仅 2.33 GB 起步 · Windows / Mac / Linux 离线可跑 · 原生支持 Neo4j / Memgraph / FalkorDB / Kùzu 与 GraphRAG*
 
+[![CI](https://github.com/2422725977/swift-cypher/actions/workflows/ci.yml/badge.svg)](https://github.com/2422725977/swift-cypher/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![Hugging Face GGUF](https://img.shields.io/badge/%F0%9F%A4%97%20下载模型-SwiftCypher--4B--GGUF-yellow)](https://huggingface.co/xiain/SwiftCypher-4B-GGUF)
 [![Hugging Face LoRA](https://img.shields.io/badge/%F0%9F%A4%97%20微调权重-SwiftCypher--4B--LoRA-blue)](https://huggingface.co/xiain/SwiftCypher-4B-LoRA)
@@ -15,6 +16,10 @@
 [**English**](README.md) · **简体中文**
 
 [冠军战绩与核心优势](#why-swiftcypher) · [双层护栏架构](#architecture) · [权威横评榜单](#benchmarks) · [模型下载](#downloads) · [快速上手](#quickstart) · [输出契约](#contract) · [局限说明](#limitations)
+
+<br />
+
+![SwiftCypher Demo](assets/demo.gif)
 
 </div>
 
@@ -142,7 +147,9 @@ ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q8_0
 ollama run hf.co/xiain/SwiftCypher-4B-GGUF:Q4_K_M
 ```
 
-### 方式 2：命令行工具 + 零大模型 `<2ms` 语法/方向预检（`--check`）
+### 方式 2：零额外依赖 MCP 服务（`swiftcypher-mcp`）与 `<2ms` 预检 CLI
+
+无需任何额外 MCP 依赖即可通过 stdio 将 `validate_cypher_query`、`parse_graph_schema` 与 `generate_cypher` 接入 **Claude Desktop、Claude Code、Cursor 或 Antigravity**：
 
 ```bash
 git clone https://github.com/2422725977/swift-cypher.git && cd swift-cypher
@@ -155,11 +162,26 @@ swiftcypher --check \
   --cypher "MATCH (p:Product)-[:PURCHASED]->(u:Person) RETURN u.name"
 ```
 
-### 方式 3：用 `llama.cpp` 启动高并发本地推理服务
+```json
+{
+  "mcpServers": {
+    "swiftcypher": {
+      "command": "swiftcypher-mcp"
+    }
+  }
+}
+```
+
+### 方式 3：`llama.cpp` 高并发推理服务与 Docker 网关
 
 ```bash
+# 方式 A：使用 llama.cpp 启动高并发本地推理服务
 llama-server -hf xiain/SwiftCypher-4B-GGUF:Q8_0 \
   --port 11434 --ctx-size 4096 --parallel 4 --flash-attn
+
+# 方式 B：构建并运行容器化 FastAPI 护栏网关
+docker build -t swiftcypher-gateway .
+docker run -d --name swiftcypher -p 8000:8000 -e SWIFTCYPHER_API_KEYS="sk-prod-key-1" swiftcypher-gateway
 ```
 
 ### 方式 4：启动生产级 FastAPI 护栏网关（鉴权 + 限流 + 防删库 + 自动重修 + 可选 Neo4j `EXPLAIN`）
@@ -241,24 +263,37 @@ print(parsed.model_dump())
 
 ```text
 swift-cypher/
+├── .github/workflows/ci.yml # Python 3.11–3.12 自动化 pytest + CLI/MCP 冒烟 + 打包 CI
+├── assets/demo.gif          # 终端实录动图（关系箭头反转拦截 / 幻觉属性拦截 / 合法查询通过）
+├── Dockerfile               # 容器化 FastAPI 护栏网关
 ├── src/swiftcypher/
-│   ├── schema.py           # 精简提示词、Pydantic JSON 契约与容错解析
-│   ├── schema_parser.py    # 四格式图结构解析器 (Markdown / APOC JSON / 字典 / 箭头 DDL)
-│   ├── guardrail.py        # <2ms openCypher 语法树 + 方向白名单 + Neo4j EXPLAIN 护栏
-│   ├── engine.py           # JSON Schema 推理引擎 + 1-Shot 自动重修闭环
-│   ├── kuzu_bench.py       # 6 大领域内嵌 Kuzu 真实图库评测集 (300 道中英双语题)
-│   ├── eval_metrics.py     # 双轨公平评测指标计算器
-│   └── cli.py              # swiftcypher 命令行与零模型 --check 预检工具
-├── serve/api_gateway.py    # 生产级 FastAPI 网关 (鉴权、限流、防删库、自动修复)
+│   ├── schema.py            # 精简提示词、Pydantic JSON 契约与容错解析
+│   ├── schema_parser.py     # 四格式图结构解析器 (Markdown / APOC JSON / 字典 / 箭头 DDL)
+│   ├── guardrail.py         # <2ms openCypher 语法树 + 方向白名单 + Neo4j EXPLAIN 护栏
+│   ├── engine.py            # JSON Schema 推理引擎 + 1-Shot 自动重修闭环
+│   ├── mcp_server.py        # 零额外依赖 stdio MCP 服务 (`swiftcypher-mcp`)
+│   ├── kuzu_bench.py        # 6 大领域内嵌 Kuzu 真实图库评测集 (300 道中英双语题)
+│   ├── eval_metrics.py      # 双轨公平评测指标计算器
+│   └── cli.py               # swiftcypher 命令行、`--check` 与 `--mcp` 模式
+├── serve/api_gateway.py     # 生产级 FastAPI 网关 (鉴权、限流、防删库、自动修复)
 ├── scripts/
-│   ├── build_dataset.py    # 12 核并行零泄露数据构建脚本
-│   ├── modal_pipeline.py   # 纯 CPU 先行上传 + 并行 A100 训练/横评/GGUF/HF 发布管线
-│   ├── modal_hf_eval.py    # Hugging Face 官方 IFStruct v1.0 与 IFBench 评测脚本
+│   ├── build_dataset.py     # 12 核并行零泄露数据构建脚本
+│   ├── generate_demo_gif.py # 终端 Demo GIF 生成脚本
+│   ├── modal_pipeline.py    # 纯 CPU 先行上传 + 并行 A100 训练/横评/GGUF/HF 发布管线
+│   ├── modal_hf_eval.py     # Hugging Face 官方 IFStruct v1.0 与 IFBench 评测脚本
 │   └── publish_hf_rankings.py # 一键同步排名报告、模型卡与 .eval_results 至 HF
-├── outputs/                # 完整可复现总榜、消融实验与 SHA-256 JSON 报告
-├── templates/              # 针对 GGUF 与 LoRA 分别定制的 Hugging Face 模型卡
-└── tests/                  # 30 项离线单测、防泄露与发布制品完整性测试
+├── outputs/                 # 完整可复现总榜、消融实验与 SHA-256 JSON 报告
+├── templates/               # 针对 GGUF 与 LoRA 分别定制的 Hugging Face 模型卡
+└── tests/                   # 32 项离线单测、MCP、防泄露与发布制品完整性测试
 ```
+
+## 🔗 同系列本地垂直小模型与确定性护栏
+
+| 项目 | 专注领域 | 确定性护栏与核心指标 | 传送门 |
+| :--- | :--- | :--- | :--- |
+| **SwiftCypher-4B** *(本仓库)* | Neo4j / Memgraph Text-to-Cypher 与 GraphRAG | `<2ms` AST 与关系方向护栏 + MCP（3B–4B EX `#1` `70.83%` / 中文 `79.17%`） | [GitHub](https://github.com/2422725977/swift-cypher) · [🤗 GGUF](https://huggingface.co/xiain/SwiftCypher-4B-GGUF) |
+| **SafeShell-3B-v4** | Linux Bash、DevOps 与 Agent 终端安全 | `<2ms` `bash -n` + ShellCheck + Claude Hook/MCP（`96.0%` 拒答，`98.7%` 洁净） | [GitHub](https://github.com/2422725977/safeshell) · [🤗 GGUF](https://huggingface.co/xiain/SafeShell-3B-v4-GGUF) |
+| **SwiftSQL-3B** | PostgreSQL / MySQL / SQLite Text-to-SQL | `<2ms` 只读 `sqlglot` 护栏 + MCP（`98.77%` 拒答 F1，`100%` JSON） | [GitHub](https://github.com/2422725977/swift-sql) · [🤗 GGUF](https://huggingface.co/xiain/SwiftSQL-3B-GGUF) |
 
 ## 📄 引用说明 (BibTeX)
 
